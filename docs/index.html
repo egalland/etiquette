@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f7f5ec">
+<meta name="referrer" content="no-referrer">
+<title>La Grande Traversée · Étiquettes de Noël</title>
+<meta name="description" content="Crée tes étiquettes cadeaux à imprimer. Choisis parmi 54 illustrations d’hiver ou mélange les panoramas, ajoute tes prénoms et télécharge la planche A4.">
+<link rel="canonical" href="https://egalland.github.io/etiquette/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:title" content="La Grande Traversée · Étiquettes de Noël">
+<meta property="og:description" content="54 illustrations pour tes étiquettes cadeaux. Personnalise les prénoms et imprime tes planches A4.">
+<meta property="og:image" content="https://egalland.github.io/etiquette/assets/apercu.jpg">
+<meta property="og:url" content="https://egalland.github.io/etiquette/">
+<link rel="icon" type="image/svg+xml" href="assets/sommet.svg">
+<link rel="preload" href="assets/fonts/fraunces.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="atelier.css">
+</head>
+<body>
+<header class="wrap top">
+  <div class="brand">
+    <svg class="stamp" viewBox="0 0 84 84" aria-hidden="true">
+      <defs><clipPath id="summits"><circle cx="42" cy="42" r="36"/></clipPath></defs>
+      <circle cx="42" cy="42" r="40" fill="#fbf8ee" stroke="#09263c" stroke-width="2"/>
+      <g clip-path="url(#summits)">
+        <path fill="#f3b84e" d="M6 4h73v75H6z"/>
+        <circle cx="54" cy="24" r="14" fill="#fff5da"/>
+        <path fill="#337fa0" d="m-2 44 14-13 9 10 5-7 11 10 23-19 31 34v18H-2"/>
+        <path fill="#0b314b" d="m0 58 16-11 5-9 5-1 13-21 6 8 4 2 6 11 6-2 26 25v24H0"/>
+        <path fill="#fff8e6" d="m13 52 11-11 3-2 12-23-1 11-5 8 2-1-8 9 2-6-4 8-7 5 5-8zm29-28 9 14-5-3 8 11 1-4-7-13zm12 8 7-7 13 14-10-6-3-4-4 6"/>
+        <path fill="#f9f3dd" d="M-1 62Q20 46 36 53T84 48v35H0"/>
+        <path fill="#e64327" d="M5 68q21-21 40-12t36-5v31H2"/>
+        <path fill="#0a293f" d="m12 60 8-23 4 12-2-1 5 14-5-1v6h-3v-6zm48 3 6-16 4 11-1 2 4 6-6-1v5h-3v-4z"/>
+      </g>
+      <path d="M42 60v14m-7-7h14m-12-5 10 10m0-10-10 10" fill="none" stroke="#fff4dd" stroke-width="2"/>
+    </svg>
+    <div><h1>La Grande Traversée</h1><p class="eyebrow">Étiquettes de Noël <span>✦</span> 2026</p></div>
+  </div>
+  <div class="headerBtns">
+    <div class="history">
+      <button class="iconBtn" id="undo" aria-label="Annuler" title="Annuler (Ctrl + Z)"><i data-i="undo"></i></button>
+      <button class="iconBtn" id="redo" aria-label="Rétablir" title="Rétablir (Ctrl + Y)"><i data-i="redo"></i></button>
+    </div>
+    <button class="linkBtn" id="reset" title="Réinitialiser" aria-label="Réinitialiser"><i data-i="reset"></i><span>Réinitialiser</span></button>
+    <button class="iconBtn helpIcon" id="help" aria-label="Mode d’emploi" title="Mode d’emploi"><i data-i="help"></i></button>
+  </div>
+</header>
+<main class="wrap">
+  <section class="people" id="people" aria-labelledby="peopleTitle">
+    <div class="row heading"><h2 id="peopleTitle">Prénoms</h2><button class="linkBtn" id="single">1 par prénom</button><button class="linkBtn" id="bulk"><i data-i="list"></i>Liste</button></div>
+    <div class="names" id="names"></div>
+    <form class="new" id="addForm" autocomplete="off">
+      <input id="newName" type="text" autocapitalize="words" aria-label="Nouveau prénom" placeholder="Ajouter un prénom…" spellcheck="false" maxlength="4000" enterkeyhint="done">
+      <button id="add" class="iconBtn" type="submit" title="Ajouter le prénom" aria-label="Ajouter le prénom"><i data-i="plus"></i></button>
+    </form>
+    <div class="hint" id="pawHint"><i data-i="paw"></i>Patte activée · tirage parmi les chats</div>
+    <div class="phrase">
+      <label for="greeting">Texte au-dessus du prénom</label>
+      <div class="wordbox"><i data-i="spark"></i><input id="greeting" type="text" value="Joyeux Noël" maxlength="38" autocomplete="off" placeholder="Sans texte"><button type="button" class="iconBtn" id="clearGreeting" title="Retirer ce texte" aria-label="Retirer le texte au-dessus des prénoms"><i data-i="x"></i></button></div>
+    </div>
+    <div class="downloadBlock">
+      <div class="row counts"><b id="total"></b><span id="sheets"></span></div>
+      <button class="primary" id="download"><i data-i="download"></i><span>Télécharger le PDF</span></button>
+      <div id="status" role="status"></div>
+    </div>
+  </section>
+  <section class="preview" aria-label="Aperçu de la planche A4">
+    <div class="row tools">
+      <button id="albums" class="paperBtn" title="Choisir un panorama pour cette page"><i data-i="mount"></i><span id="albumName">Les Alpes</span><i data-i="chevron"></i></button>
+      <button id="gallery" class="paperBtn" aria-label="Choisir parmi 54 illustrations" title="Choisir parmi 54 illustrations"><i data-i="grid"></i><span>Illustrations</span><b>54</b></button>
+      <button id="random" class="accent"><i data-i="shuffle"></i><span>Mélanger</span></button>
+    </div>
+    <div class="well">
+      <div class="paper" id="paper"></div>
+    </div>
+    <div class="row foot">
+      <p class="guide"><i data-i="pointer"></i><span>Clique sur une étiquette pour choisir son illustration.</span></p>
+      <div class="pager" id="pager">
+        <button id="prev" class="iconBtn" aria-label="Page précédente"><i data-i="prev"></i></button>
+        <span id="page" aria-live="polite"></span>
+        <button id="next" class="iconBtn" aria-label="Page suivante"><i data-i="next"></i></button>
+      </div>
+    </div>
+    <div class="row options">
+      <label class="tick"><input id="guides" type="checkbox">Pointillés de coupe</label>
+      <button class="linkBtn" id="unpin" hidden><i data-i="unpin"></i><span>Tout désépingler</span></button>
+      <span class="size">A4 · 9 × 6 cm</span>
+    </div>
+    <div class="mobileJump"><a href="#people" class="linkBtn"><i data-i="edit"></i>Modifier les prénoms</a><button class="linkBtn" id="phoneDownload"><i data-i="download"></i>PDF</button></div>
+  </section>
+</main>
+<footer class="wrap row">
+ <p><i data-i="printer"></i>Impression A4 paysage, recto, à 100 %.</p>
+ <p id="saveStatus" aria-live="polite"></p>
+ <a href="https://github.com/egalland/etiquette" target="_blank" rel="noopener noreferrer">Code sur GitHub ↗</a>
+</footer>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog id="galleryDialog" aria-labelledby="galleryTitle" class="wide">
+  <div class="row dialogTop">
+    <h2 id="galleryTitle">Choisir une illustration</h2>
+    <button class="iconBtn" data-close aria-label="Fermer"><i data-i="x"></i></button>
+  </div>
+  <div class="galleryLayout">
+    <section class="picked">
+      <div class="row cardNav">
+        <button class="iconBtn" id="backCard" aria-label="Étiquette précédente"><i data-i="prev"></i></button>
+        <label class="slotselect"><select id="target" aria-label="Étiquette à illustrer"></select><i data-i="chevron"></i></label>
+        <button class="iconBtn" id="forwardCard" aria-label="Étiquette suivante"><i data-i="next"></i></button>
+      </div>
+      <div id="big" class="art"></div>
+      <div class="row pickdetail"><div><h3 id="drawingName"></h3><span id="drawingAlbum"></span></div><button id="drawAgain" class="iconBtn" aria-label="Essayer un dessin au hasard" title="Essayer un dessin au hasard"><i data-i="dice"></i></button></div>
+      <button class="primary" id="pick"><i data-i="pin"></i><span>Choisir et épingler</span></button>
+      <p class="small" id="pinNote">Une illustration épinglée reste en place quand tu mélanges.</p>
+    </section>
+    <section class="collection" aria-label="Galerie">
+      <label class="search"><i data-i="search"></i><input id="find" type="search" autocomplete="off" placeholder="Rechercher un dessin…" aria-label="Rechercher une illustration"></label>
+      <div id="filters" class="filters"></div>
+      <div id="results" class="galleryGrid"></div>
+    </section>
+  </div>
+</dialog>
+<dialog id="albumDialog" aria-labelledby="albumTitle" class="albumDialog">
+  <div class="row dialogTop"><h2 id="albumTitle">Les six panoramas</h2><button class="iconBtn" data-close aria-label="Fermer"><i data-i="x"></i></button></div>
+  <p class="small" id="albumHint">Choisis le décor de cette page. Chaque panorama réunit neuf illustrations.</p>
+  <div id="panoramas"></div>
+  <div class="row albumFoot">
+    <label class="tick" id="keepBox"><input id="keep" type="checkbox" checked>Garder les illustrations épinglées</label>
+    <button class="primary" id="bands" title="Assembler des rangées de trois dessins qui se raccordent"><i data-i="shuffle"></i>Mélanger par rangée</button>
+  </div>
+</dialog>
+<dialog id="bulkDialog" aria-labelledby="bulkTitle" class="formDialog">
+  <form id="bulkForm">
+    <div class="row dialogTop"><h2 id="bulkTitle">Liste des prénoms</h2><button class="iconBtn" data-close type="button" aria-label="Fermer"><i data-i="x"></i></button></div>
+    <p class="small">Écris un prénom par ligne ou sépare les prénoms par des virgules. Répète un prénom pour obtenir plusieurs étiquettes.</p>
+    <textarea id="pasted" rows="7" placeholder="Camille&#10;Louise&#10;Jean-Baptiste" aria-label="Prénoms" spellcheck="false"></textarea>
+    <label class="tick"><input id="replace" type="checkbox">Remplacer la liste actuelle</label>
+    <div class="row dialogFoot"><button type="button" class="linkBtn" id="clearAll">Vider la liste</button><button class="primary" type="submit" id="confirmBulk">Ajouter</button></div>
+  </form>
+</dialog>
+<dialog id="helpDialog" class="formDialog" aria-labelledby="helpTitle">
+ <div class="row dialogTop"><h2 id="helpTitle">Mode d’emploi</h2><button class="iconBtn" data-close aria-label="Fermer"><i data-i="x"></i></button></div>
+ <div class="helpCopy">
+  <p><i data-i="edit"></i><span><b>Pour les prénoms</b>Modifie le texte directement dans la liste. Ajuste la quantité avec − et + ou saisis le nombre. « Liste » permet d’ajouter plusieurs personnes ou de repartir de zéro.</span></p>
+  <p><i data-i="mount"></i><span><b>Pour un paysage continu</b>Choisis un panorama au-dessus de la feuille. Tu peux aussi mélanger les rangées pour assembler trois paysages. Les panoramas suivent l’ordre des dessins. Seule la page affichée change.</span></p>
+  <p><i data-i="pin"></i><span><b>Pour choisir un dessin</b>Clique sur l’étiquette, sélectionne l’image puis épingle-la. Pour la libérer, clique sur son épingle. Les boutons sur la planche ne seront pas imprimés.</span></p>
+  <p><i data-i="shuffle"></i><span><b>Pour laisser faire le hasard</b>« Mélanger » renouvelle les dessins libres de toutes les pages. Le dé change une seule illustration. Pour ces deux tirages, la patte limite le choix aux six dessins de chats.</span></p>
+  <p><i data-i="list"></i><span><b>Pour tes données</b>Les prénoms et le PDF restent sur cet appareil. Sur un ordinateur partagé, utilise « Réinitialiser » puis recharge la page pour effacer tes modifications et l’historique d’annulation.</span></p>
+  <p><i data-i="printer"></i><span><b>Pour imprimer</b>Télécharge le PDF et imprime-le à taille réelle, sur papier A4 en mode paysage. Les repères en marge servent à la découpe. Pour les ciseaux, tu peux ajouter des pointillés.</span></p>
+ </div>
+</dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle" class="formDialog">
+  <div class="row dialogTop"><h2 id="confirmTitle">Recommencer</h2><button class="iconBtn" data-close aria-label="Fermer"><i data-i="x"></i></button></div>
+  <p class="small" id="confirmText"></p>
+  <div class="row dialogFoot"><button class="paperBtn" data-close>Annuler</button><button class="primary" id="confirmYes">Confirmer</button></div>
+</dialog>
+<div id="printRoot"></div>
+<noscript>Active JavaScript pour composer les étiquettes.</noscript>
+<script src="assets/catalogue.js"></script>
+<script src="assets/vendor/pdf-lib.min.js"></script>
+<script src="impression.js"></script>
+<script src="atelier.js"></script>
+</body>
+</html>
