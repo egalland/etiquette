@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.ttf binary
+*.jpg binary
+*.png binary
+*.pdf binary
+docs/assets/catalogue.js linguist-generated=true
+docs/assets/vendor/* linguist-vendored=true

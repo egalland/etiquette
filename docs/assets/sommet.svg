@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 84" aria-hidden="true">
+      <defs><clipPath id="summits"><circle cx="42" cy="42" r="36"/></clipPath></defs>
+      <circle cx="42" cy="42" r="40" fill="#fbf8ee" stroke="#09263c" stroke-width="2"/>
+      <g clip-path="url(#summits)">
+        <path fill="#f3b84e" d="M6 4h73v75H6z"/>
+        <circle cx="54" cy="24" r="14" fill="#fff5da"/>
+        <path fill="#337fa0" d="m-2 44 14-13 9 10 5-7 11 10 23-19 31 34v18H-2"/>
+        <path fill="#0b314b" d="m0 58 16-11 5-9 5-1 13-21 6 8 4 2 6 11 6-2 26 25v24H0"/>
+        <path fill="#fff8e6" d="m13 52 11-11 3-2 12-23-1 11-5 8 2-1-8 9 2-6-4 8-7 5 5-8zm29-28 9 14-5-3 8 11 1-4-7-13zm12 8 7-7 13 14-10-6-3-4-4 6"/>
+        <path fill="#f9f3dd" d="M-1 62Q20 46 36 53T84 48v35H0"/>
+        <path fill="#e64327" d="M5 68q21-21 40-12t36-5v31H2"/>
+        <path fill="#0a293f" d="m12 60 8-23 4 12-2-1 5 14-5-1v6h-3v-6zm48 3 6-16 4 11-1 2 4 6-6-1v5h-3v-4z"/>
+      </g>
+      <path d="M42 60v14m-7-7h14m-12-5 10 10m0-10-10 10" fill="none" stroke="#fff4dd" stroke-width="2"/>
+    </svg>
