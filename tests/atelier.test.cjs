@@ -17,22 +17,55 @@ const sandbox = vm.createContext({
   }
 });
 const toBuffer = vm.runInContext('bytes => Uint8Array.from(bytes).buffer', sandbox);
-for (const file of ['assets/catalogue.js', 'assets/vendor/pdf-lib.min.js', 'impression.js']) {
+for (const file of ['assets/catalogue.js', 'assets/vendor/pdf-lib.min.js', 'collections.js', 'impression.js']) {
   vm.runInContext(script(file), sandbox, { filename: file });
 }
 const lib = sandbox.PDFLib;
 const book = vm.runInContext('book', sandbox);
 const makePDF = sandbox.makePlanPDF;
 
-test('Les six panoramas couvrent les 54 illustrations et les 18 bandes', () => {
-  assert.equal(book.albums.length, 6);
-  assert.equal(book.images.length, 54);
-  assert.equal(new Set(book.images).size, 54);
-  assert.equal(book.widths.length, 54);
-  assert.equal(book.png.length, 18);
-  assert.equal(book.groups[0].length, 6);
+test('Les 12 panoramas couvrent 108 illustrations, 36 bandes et 4 thèmes', () => {
+  assert.equal(book.albums.length, 12);
+  assert.equal(book.images.length, 108);
+  assert.equal(new Set(book.images).size, book.images.length);
+  assert.equal(book.widths.length, book.images.length);
+  assert.equal(book.png.length, book.albums.length*3);
+  assert.equal(book.palettes.length, book.png.length);
+  assert.equal(book.groups.length, book.labels.length);
+  assert.equal(book.groups[0].length, 9);
   for (const id of book.groups.flat()) assert.ok(book.images[id]);
   for (const file of book.png) assert.equal(data(file).readUInt16BE(), 0xffd8);
+  for (const row of book.palettes) for (const ink of row) assert.match(ink,/^[0-9A-F]{6}$/i);
+  assert.deepEqual([...book.albums.slice(0,6)], ['Les Alpes','Grand Nord','Côte boréale','Ville en fête','Le réveillon','Les animaux']);
+  for (const [theme, n] of [['Hiver',54],['Twin Peaks',18],['Cinéma',27],['Kikalmo',9]]) {
+    const ids=book.groups[book.labels.indexOf(theme)];
+    assert.equal(ids.length,n);
+    assert.ok(ids.every(s=>book.themes[Math.floor(s/9)]===theme));
+  }
+});
+
+test('Le tirage respecte le thème, les pattes, les résultats uniques et les épingles',()=>{
+  const {chooseScene,assignRows,assignPanorama}=sandbox;
+  const pool=vm.runInContext('scenePool',sandbox);
+  for(const name of ['','Hiver','Twin Peaks','Cinéma','Kikalmo']){
+    const ids=pool(name),counts=book.images.map(()=>0);
+    for(let i=0;i<ids.length;i++){
+      const n=chooseScene(ids,counts,false,-1,null,false);
+      assert.ok(ids.includes(n));assert.equal(counts[n],1);
+    }
+    for(const n of ids){
+      const other=chooseScene(ids,counts,true,n,null,true);
+      assert.ok(ids.includes(other)&&other!==n);
+      if(['','Hiver','Kikalmo'].includes(name))assert.ok(book.groups[0].includes(other));
+    }
+    const cards=Array.from({length:9},(_,i)=>({scene:0,pin:i===4}));
+    assignRows(cards,name,true,()=>false);
+    assert.ok(cards.every((t,i)=>i===4?t.pin&&t.scene===0:ids.includes(t.scene)&&t.scene%9===i));
+    assignPanorama(cards,11,false);
+    assert.ok(cards.every((t,i)=>t.scene===99+i&&!t.pin));
+    assert.equal(chooseScene([99],counts,true,99,null,true),99);
+    assert.equal(chooseScene([],counts,true,99,null,true),99);
+  }
 });
 
 test('Les prénoms accentués et composés tiennent dans les zones de texte', () => {
@@ -48,10 +81,10 @@ test('Les prénoms accentués et composés tiennent dans les zones de texte', ()
   }
 });
 
-test('Le PDF de la collection fait six pages A4 paysage, à taille réelle', async () => {
+test('Le PDF de la collection fait douze pages A4 paysage, à taille réelle', async () => {
   const bytes = await makePDF(book.images.map((_,scene) => ({scene, name: 'Émilie'})), 'Joyeux Noël', false);
   const pdf = await lib.PDFDocument.load(bytes);
-  assert.equal(pdf.getPageCount(), 6);
+  assert.equal(pdf.getPageCount(), book.albums.length);
   for (const page of pdf.getPages()) {
     assert.ok(Math.abs(page.getWidth()*25.4/72-297) < .001);
     assert.ok(Math.abs(page.getHeight()*25.4/72-210) < .001);
@@ -62,7 +95,7 @@ test('Le PDF de la collection fait six pages A4 paysage, à taille réelle', asy
 });
 
 test('Un tirage non contigu avec pointillés et sans formule occupe les seules pages utiles', async () => {
-  const cards = Array.from({length: 10}, (_,i) => ({ name: 'Zoé', scene: 53-i*5 }));
+  const cards = Array.from({length: 10}, (_,i) => ({ name: 'Zoé', scene: 107-i*11 }));
   const pdf = await lib.PDFDocument.load(await makePDF(cards, '', true));
   assert.equal(pdf.getPageCount(), 2);
 });

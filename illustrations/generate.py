@@ -1,6 +1,7 @@
-"""Redessine les 18 bandes, les caractères du PDF et les aperçus du site."""
+"""Redessine les bandes, les caractères du PDF et les aperçus du site."""
 from engine import *
 import traversee as sky, nord, cote, fete, reveillon, foret
+import northwest, loge, palace, ouest, orbite, tricot
 from concurrent.futures import ThreadPoolExecutor
 import json
 import subprocess
@@ -33,6 +34,51 @@ widths=[
 [380,385,348,374,408,357,390,360,337],
 [359,358,358,367,332,391,345,396,300],
 [352,391,364,366,339,319,317,367,280]]
+
+# Identifiants stables pour les planches déjà enregistrées sur l'appareil.
+themes=['Hiver']*len(album)
+palettes=[['FFF5DC','FFBD4F'],['0A2131','E63B23'],['FFF5DC','FFBD4F']]*len(album)
+def add(a,name,theme,scenes):
+    ROWS.extend([a.sky,a.day,a.night])
+    album.append(name)
+    themes.append(theme)
+    palettes.extend(a.INKS)
+    images.append(scenes)
+    widths.append(a.WIDTHS)
+
+add(northwest,'La vallée','Twin Peaks',[
+    'Bienvenue à Twin Peaks','Hôtel et cascade','Le hibou des bois',
+    'Double R Diner','Café noir','Tarte aux cerises',
+    'La scierie','Sur la route','Le feu suspendu'])
+add(loge,'La Chambre rouge','Twin Peaks',[
+    'Téléphone rouge','Fauteuil et Saturne','Le buste de marbre',
+    'La cassette de Diane','Le cœur brisé','La bûche',
+    'La bague verte','Les sycomores','Le Roadhouse'])
+add(palace,'Le Palace','Cinéma',[
+    'Le cinéma Art déco','Le détective','Taxi sous la pluie',
+    'Caméra et bobines','Clap de minuit','Pop-corn et billets',
+    'Le Voyage dans la Lune','King Kong','E.T. à vélo'])
+add(ouest,'Plein Ouest','Cinéma',[
+    'Le chariot bâché','Le cavalier solitaire','Éolienne du désert',
+    'Le saloon','La guitare','Étoile du shérif',
+    'Le train de nuit','Le feu de camp','Le coyote'])
+add(orbite,'En orbite','Cinéma',[
+    'La fusée rétro','Station en anneau','En apesanteur',
+    'La soucoupe et la vache','Le robot au grand cœur','La cité martienne',
+    'Chat en scaphandre','Le trou noir','Le monolithe'])
+add(tricot,'Au fil des mots','Kikalmo',[
+    'Pelotes et aiguilles','Kikalmo en feutrine','Le puzzle',
+    'Sapin sans voyelles','Cadeau sans voyelles','Bonnet sans voyelles',
+    'Chat à la pelote dorée','Pièce et étoile de laine','Chat à la pelote rose'])
+groups[0].extend([96,105,107])
+groups[1].extend([56,81,82,89,93,96,105,107])
+groups[2].extend([61,74,80,81,82,87,90,91,92,93])
+groups[3].extend([54,55,57,60,71,72,84,95])
+groups[4].extend([102,103,104])
+labels=['Chats','Animaux','Voyage','Village','Noël']
+for theme in dict.fromkeys(themes):
+    labels.append(theme)
+    groups.append([j for j in range(len(album)*9) if themes[j//9]==theme])
 
 def dump(obj):return json.dumps(obj,ensure_ascii=False,separators=(',',':'))
 def saveart():
@@ -67,17 +113,20 @@ def thumb(i):
     err=[x for x in r.stderr.splitlines() if not b'No display font' in x]
     if err:print(err[:4])
 def thumbs():
-    with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(thumb,range(18)))
+    with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(thumb,range(len(ROWS))))
     print('JPEG',sum(f.stat().st_size for f in DIR.glob('row*.jpg')),flush=True)
 
 
 def build():
-    assert len(ROWS) == 18
-    assert len(album) == len(images) == len(widths) == 6
+    assert len(ROWS) == len(palettes) == 3*len(album)
+    assert len(album) == len(images) == len(widths) == len(themes)
+    assert len(set(sum(images,[]))) == 9*len(album)
+    assert len(labels) == len(groups) and all(0<=idx<9*len(album) for group in groups for idx in group)
     assert all(len(row) == 9 for row in images + widths)
     fonts = saveart()
     thumbs()
     book = dict(fonts=fonts, albums=album, images=sum(images,[]), groups=groups,
+                labels=labels, themes=themes, palettes=palettes,
                 widths=sum(widths,[]), png=[f'assets/row{i:02d}.jpg' for i in range(len(ROWS))])
     data = '// Fichier produit par illustrations/generate.py\nconst book = '+dump(book)+';\n'
     (DIR/'catalogue.js').write_text(data,encoding='utf-8',newline='\n')

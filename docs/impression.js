@@ -46,10 +46,10 @@ function nameBreaks(s,limit){
   return [s];
 }
 function labelLayout(drawing,name,greeting){
-  const dark=[3,4,5].includes(drawing%9),limit=book.widths[drawing];
+  const limit=book.widths[drawing];
   const lines=[],text=fullName(name),phrase=cleanName(greeting).toLocaleUpperCase('fr-FR');
   const parts=nameBreaks(text,limit);
-  const ink=dark?'0A2131':'FFF5DC',accent=dark?'E63B23':'FFBD4F';
+  const [ink,accent]=book.palettes[Math.floor(drawing/3)];
   const lift=({3:7,10:12,13:8,32:18,33:5,34:4,35:5,43:9,48:6})[drawing]||0;
   const base=(parts.length===2?72:83)-lift;
   if(phrase)lines.push(lineFit(phrase,'O',108,base,30,278,6.35,.86));
@@ -69,22 +69,46 @@ function labelLayout(drawing,name,greeting){
   }
   return {lines,ink,accent,star:phrase?base-10:null}
 }
+// Keep the paper and lettering separate from automatic darkening of UI elements.
+// Only the text corner needs a canvas. In the exported PDF the type stays vector.
+function paperStock(){
+  const sheet=document.createElement('canvas');
+  sheet.width=sheet.height=1;sheet.className='stock';sheet.setAttribute('aria-hidden','true');
+  const ctx=sheet.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,1,1);
+  return sheet
+}
 function lettering(layout){
-  const svg=mkSVG('svg',{viewBox:'0 0 900 600','aria-hidden':'true',class:'letters'});
+  const canvas=document.createElement('canvas');
+  canvas.className='letters';canvas.setAttribute('aria-hidden','true');
+  const resolution=1.5;
+  canvas.width=540*resolution;canvas.height=270*resolution;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(resolution,resolution);
   if(layout.star!==null){
+    ctx.strokeStyle='#'+layout.accent;ctx.lineWidth=5.3;ctx.beginPath();
     for(let n=0;n<4;n++){
       const a=(n*45+1)*Math.PI/180,dx=18*Math.cos(a),dy=18*Math.sin(a);
-      svg.append(mkSVG('line',{x1:75-dx,y1:layout.star-dy,x2:75+dx,y2:layout.star+dy,stroke:'#'+layout.accent,'stroke-width':5.3,'stroke-linecap':'butt'}));
+      ctx.moveTo(75-dx,layout.star-dy);ctx.lineTo(75+dx,layout.star+dy)
     }
+    ctx.stroke()
   }
+  ctx.fillStyle='#'+layout.ink;
   for(const z of layout.lines){
-    const t=mkSVG('text',{x:z.x,y:z.y,fill:'#'+layout.ink,'letter-spacing':z.tracking,
-      textLength:Math.max(.1,z.width+z.tracking*z.k),lengthAdjust:'spacingAndGlyphs'});
-    t.textContent=z.s;t.style.font=cssFace(z.face,z.size);t.style.whiteSpace='pre';
-    if(z.s.match(/^[\u0590-\u08ff]/)){t.setAttribute('direction','rtl');t.setAttribute('text-anchor','end')}
-    svg.append(t)
+    ctx.save();ctx.translate(z.x,z.y);ctx.font=cssFace(z.face,z.size);ctx.fontKerning='none';
+    ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    if(z.vector){
+      ctx.scale(z.k,1);let x=0;
+      for(const ch of z.s){
+        ctx.fillText(ch,x,0);
+        x+=book.fonts[z.face][ch][2]*z.size+z.tracking
+      }
+    }else{
+      ctx.scale(z.width/Math.max(.1,ctx.measureText(z.s).width),1);
+      ctx.fillText(z.s,0,0)
+    }
+    ctx.restore()
   }
-  return svg
+  return canvas
 }
 function artImage(id){
   const im=new Image();im.src=book.png[Math.floor(id/3)];

@@ -2,16 +2,27 @@
 
 **[Créer mes étiquettes cadeaux](https://egalland.github.io/etiquette/)**
 
-[![Trois étiquettes de Noël illustrées avec une montgolfière, une tasse de chocolat et un chat dans un cadeau](docs/assets/apercu.jpg)](https://egalland.github.io/etiquette/)
+[![Le hibou de Twin Peaks, un détective de film noir et un chat en feutrine](docs/assets/apercu.jpg)](https://egalland.github.io/etiquette/)
 
-Choisis un dessin pour chaque cadeau ou compose un paysage avec trois étiquettes côte à côte. Les 54 illustrations forment six panoramas, des Alpes à la côte boréale.
+Choisis un dessin par cadeau ou imprime un panorama de neuf étiquettes. Les trois dessins de chaque rangée forment un paysage continu. Les **108 illustrations** sont réparties en quatre thèmes.
+
+| Thème | Panoramas | Dessins |
+| --- | --- | ---: |
+| [Hiver](https://egalland.github.io/etiquette/#hiver) | Les Alpes, Grand Nord, Côte boréale, Ville en fête, Le réveillon, Les animaux | 54 |
+| [Twin Peaks](https://egalland.github.io/etiquette/#twin-peaks) | La vallée, La Chambre rouge | 18 |
+| [Cinéma](https://egalland.github.io/etiquette/#cinema) | Le Palace, Plein Ouest, En orbite | 27 |
+| [Kikalmo](https://egalland.github.io/etiquette/#kikalmo) | Au fil des mots | 9 |
+
+Chacun de ces liens ouvre le choix des panoramas sans remplacer ta composition. Dans [Kikalmo](https://kikalmo.fr/), on retrouve des mots privés de leurs voyelles. Les trois devinettes de la planche reprennent cette idée.
 
 ## Préparer une planche
 
 1. Modifie les prénoms d’exemple ou utilise **Liste** pour coller les tiens. Une ligne par prénom suffit. Les touches **−** et **+** ajustent les quantités.
-2. Clique sur une étiquette pour choisir et épingler une image. **Mélanger** renouvelle les dessins libres. La patte limite les tirages individuels et le mélange aux six dessins de chats pour le prénom concerné.
-3. Pour garder les raccords du paysage, ouvre le menu **Les Alpes** ou **Panoramas**. Choisis une planche complète ou **Mélanger par rangée**. Ce choix s’applique à la page affichée.
+2. Choisis un thème pour placer le premier panorama sur la page affichée. Les dessins épinglés restent en place. Clique sur le nom du panorama pour en choisir un autre ou pour **Mélanger par rangée** entre plusieurs panoramas.
+3. Clique sur une étiquette pour choisir et épingler une image. Le dé de la galerie utilise la recherche en cours. **Mélanger** renouvelle les dessins libres de toutes les pages dans le thème actif. **Tous** rend les 108 dessins disponibles et laisse la feuille intacte.
 4. Adapte ou supprime le texte « Joyeux Noël ». Télécharge le PDF et imprime-le en **A4 paysage à 100 %**, en recto simple.
+
+Le bouton en forme de patte donne la priorité aux neuf illustrations de chats. Si le thème choisi ne contient aucun chat, le tirage reste dans ce thème. Les panoramas complets gardent toujours leur ordre.
 
 Une planche contient au maximum neuf étiquettes de **9 × 6 cm**. Des repères dans les marges indiquent les coupes. Les pointillés sont facultatifs.
 
@@ -29,13 +40,14 @@ Le dossier [docs](docs/) contient le site statique. GitHub Pages le sert depuis 
 python -m http.server 8080 --bind 127.0.0.1 --directory docs
 ```
 
-Ouvre ensuite [l’atelier en local](http://127.0.0.1:8080/). Le chargement de la matrice PDF nécessite HTTP. Après une modification du site, incrémente le numéro de version du cache dans [sw.js](docs/sw.js) puis ferme les anciens onglets pour activer la nouvelle version.
+Ouvre ensuite [l’atelier en local](http://127.0.0.1:8080/). Le chargement de la matrice PDF nécessite HTTP. Après une modification du site, incrémente le numéro de version du cache dans [sw.js](docs/sw.js) puis recharge la page une fois la nouvelle version téléchargée.
 
-- [atelier.js](docs/atelier.js) gère les prénoms, les tirages, les épingles et l’historique.
+- [atelier.js](docs/atelier.js) gère les prénoms, les épingles et l’historique.
+- [collections.js](docs/collections.js) sélectionne les thèmes et compose les tirages par dessin ou par rangée.
 - [impression.js](docs/impression.js) calcule la typographie et génère les pages PDF.
 - [illustrations](illustrations/) contient les dessins vectoriels et les outils qui produisent la galerie.
 
-Les ressources déjà générées sont incluses. Pour redessiner les illustrations, utilise Python 3.10 ou plus récent avec la commande `pdftoppm` de Poppler disponible dans le chemin d’exécution.
+Les ressources déjà générées sont incluses. Pour ajouter une planche, ajoute ses neuf scènes à la fin de [generate.py](illustrations/generate.py) avec sa palette et ses largeurs de texte. Conserve les indices précédents pour les compositions enregistrées. Mets à jour le nombre de bandes dans le cache et le nombre d’illustrations dans la page. Pour redessiner les illustrations, utilise Python 3.10 ou plus récent avec la commande `pdftoppm` de Poppler disponible dans le chemin d’exécution.
 
 ```sh
 python -m pip install -r illustrations/requirements.txt

@@ -2,21 +2,22 @@
 'use strict';
 const base = self.registration.scope;
 const prefix = 'etiquette:' + base + ':';
-const release = prefix + '1';
+const release = prefix + '5';
 const urls = [
-  'index.html', 'atelier.css', 'atelier.js', 'impression.js',
+  'index.html', 'atelier.css', 'atelier.js', 'collections.js', 'impression.js',
   'assets/catalogue.js', 'assets/vendor/pdf-lib.min.js',
   'assets/illustrations.pdf', 'assets/sommet.svg',
   'assets/fonts/fraunces.ttf', 'assets/fonts/outfit-700.ttf',
   'assets/fonts/dm-sans-latin-500-normal.ttf', 'assets/fonts/dm-sans-latin-700-normal.ttf',
-  ...Array.from({ length: 18 }, (_, i) => 'assets/row' + String(i).padStart(2, '0') + '.jpg')
+  ...Array.from({ length: 36 }, (_, i) => 'assets/row' + String(i).padStart(2, '0') + '.jpg')
 ].map(path => new URL(path, base).href);
 const known = new Set(urls);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(release);
-    await cache.addAll(urls.map(url => new Request(url, { cache: 'no-cache' })));
+    await cache.addAll(urls.map(url => new Request(url, { cache: 'reload' })));
+    await self.skipWaiting();
   })());
 });
 

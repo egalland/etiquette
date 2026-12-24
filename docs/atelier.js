@@ -33,10 +33,9 @@ function iconButton(icon,label,css,fn){
  b.addEventListener('click',fn);return b
 }
 const original=['Camille','Inès','Gabin','Zoé','Arthur','Moka','Pixel'];
-const allScenes=book.images.map((_,i)=>i),cats=book.groups[0],catSet=new Set(cats);
 const defaultOrder=[0,1,2,3,4,0,5,2,6];
 function initial(){
-  return {people:original.map((name,i)=>({name,cat:i>=5,id:i+1})),cards:defaultOrder.map((p,i)=>({pid:p+1,scene:i,pin:false})),greeting:'Joyeux Noël',guides:false,page:0}
+  return {theme:'',people:original.map((name,i)=>({name,cat:i>=5,id:i+1})),cards:defaultOrder.map((p,i)=>({pid:p+1,scene:i,pin:false})),greeting:'Joyeux Noël',guides:false,page:0}
 }
 const storageKey='etiquette.grandeTraversee.v1';
 let canSave=true;
@@ -48,6 +47,7 @@ function readState(){
    if(ids.size!==obj.people.length||obj.people.some(p=>!Number.isSafeInteger(p.id)||!p.name||typeof p.name!=='string'))return initial();
    if(obj.cards.some(t=>!ids.has(t.pid)||!Number.isInteger(t.scene)||!allScenes.includes(t.scene)))return initial();
    if(typeof obj.greeting!=='string'||!Number.isInteger(obj.page))return initial();
+   if(!themes.includes(obj.theme))obj.theme='';
    return obj
  }catch(e){canSave=false;return initial()}
 }
@@ -110,23 +110,8 @@ function usedCounts(except){
  for(const t of state.cards)if(t!==except)counts[t.scene]++;
  return counts
 }
-function draw(counts,cat,old=-1,previous=null){
- let list=cat?cats:allScenes;
- if(old>=0&&!previous)list=list.filter(n=>n!==old);
- const least=Math.min(...list.map(v=>counts[v]));
- let possible=list.filter(s=>counts[s]===least);
- const others=possible.filter(s=>s!==old);
- if(others.length)possible=others;
- if(!cat&&state.people.some(p=>p.cat)){
-   const plain=possible.filter(s=>!catSet.has(s));
-   if(plain.length)possible=plain
- }
- if(previous){
-   const fresh=possible.filter(s=>!previous.has(s));
-   if(fresh.length)possible=fresh
- }
- const id=possible[Math.floor(Math.random()*possible.length)];
- counts[id]++;return id
+function draw(counts,cat,old=-1,previous=null,pool=scenePool(state.theme)){
+ return chooseScene(pool,counts,cat,old,previous,state.people.some(p=>p.cat))
 }
 function shuffleAll(){
  const list=state.cards.filter(t=>!t.pin);
@@ -242,9 +227,9 @@ function paintPeople(){
  box.replaceChildren();
  state.people.forEach((who,i)=>{
    const row=make('div','nameRow');row.id='row'+who.id;
-   const paw=iconButton('paw','Tirage parmi les chats','paw',()=>{
+   const paw=iconButton('paw','Privilégier les chats','paw',()=>{
      mutate(()=>{who.cat=!who.cat},'counts');
-     toast(who.cat?'Les prochains tirages de '+who.name+' utiliseront les chats.':'Tous les dessins sont disponibles pour '+who.name+'.')
+     toast(who.cat?'Les prochains tirages de '+who.name+' privilégieront les chats disponibles.':'Tous les dessins sont disponibles pour '+who.name+'.')
    });
    paw.id='paw'+who.id;
    const name=make('input','personName');name.type='text';name.value=who.name;name.maxLength=60;
@@ -292,7 +277,7 @@ function updateCounts(){
    const n=qty.get(p.id),r=$('row'+p.id),name=p.name;
    const paw=r.querySelector('.paw'),minus=r.querySelector('.minus'),plus=r.querySelector('.plus'),remove=r.querySelector('.remove');
    paw.setAttribute('aria-pressed',String(p.cat));
-   paw.title=(p.cat?'Désactiver':'Activer')+' le tirage parmi les chats pour '+name;
+   paw.title=(p.cat?'Désactiver':'Activer')+' le tirage de chats pour '+name;
    paw.setAttribute('aria-label',paw.title);
    minus.disabled=n<=1;plus.disabled=n>=99;
    remove.title='Retirer '+name;
@@ -325,6 +310,13 @@ function artTitle(t){
 function paintSheet(){
  const shown=visible(),album=albumNow(),n=pages(),pins=state.cards.filter(t=>t.pin).length;
  $('albumName').textContent=album<0?'Panoramas':book.albums[album];
+ $('albums').title='Choisir un panorama pour cette page';
+ $('random').title='Mélanger les illustrations libres de toutes les pages'+(state.theme?' · '+state.theme:'');
+ $('gallery').querySelector('b').textContent=scenePool(state.theme).length;
+ $('gallery').title=state.theme?'Parcourir les illustrations · '+state.theme:'Parcourir les illustrations';
+ $('gallery').setAttribute('aria-label',$('gallery').title);
+ $('catNote').textContent=!state.people.some(p=>p.cat)?'Active la patte pour privilégier les chats.':state.theme&&!scenePool(state.theme).some(i=>catSet.has(i))?'Aucun chat dans ce thème · tirage parmi ses dessins':'Patte activée · priorité aux chats disponibles';
+ $$('#themes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===state.theme)));
  $('page').textContent='Page '+(n?state.page+1:0)+' sur '+n;
  $('pager').hidden=!n;
  $('prev').disabled=!state.page;
@@ -354,7 +346,7 @@ function paintSheet(){
    tools.append(roll,pin);
    cell.append(art,tools);board.append(cell)
  });
- root.replaceChildren(board,cropMarks(state.guides))
+ root.replaceChildren(paperStock(),board,cropMarks(state.guides))
 }
 function updateLettering(who){
  visible().forEach((t,j)=>{
@@ -434,89 +426,116 @@ $('clearAll').onclick=()=>{
    $('bulkDialog').close();mutate(emptyList);$('newName').focus()
  })
 };
-function openAlbums(){
- const a=albumNow(),pinned=visible().some(t=>t.pin);
- $('keepBox').hidden=!pinned;$('keep').checked=pinned;
- $('albumHint').textContent='Chaque panorama réunit neuf illustrations qui se raccordent par rangée.'+
-   (pages()>1?' Seule la page '+(state.page+1)+' changera.':'')+
-   (visible().length===1?' Ta page reprend la première illustration.':visible().length<9?' Ta page reprend les '+visible().length+' premières illustrations.':'');
- const b=$('panoramas');b.replaceChildren();
- book.albums.forEach((name,k)=>{
+let modalTheme='';
+const themeTitle=t=>t||'Tous';
+function themeButtons(container,onSelect){
+ for(const theme of themes){
+   const el=make('button','theme',themeTitle(theme));
+   el.type='button';el.dataset.theme=theme;
+   el.title=theme?theme+' · '+scenePool(theme).length+' illustrations':'Les '+allScenes.length+' illustrations';
+   el.onclick=()=>onSelect(theme);
+   container.append(el)
+ }
+}
+function selectTheme(theme){
+ if(theme===state.theme)return;
+ const page=visible(),album=albumNow();
+ mutate(()=>{
+   state.theme=theme;
+   if(theme&&book.themes[album]!==theme)assignPanorama(page,albumsIn(theme)[0],true)
+ },'sheet');
+ if(theme&&page.some(t=>t.pin))toast('Les dessins épinglés ont été conservés.');
+ else if(!theme)toast('Tous les dessins sont disponibles pour les tirages.')
+}
+themeButtons($('themes'),selectTheme);
+function paintAlbums(theme){
+ modalTheme=theme;
+ const a=albumNow(),b=$('panoramas');
+ b.replaceChildren();b.dataset.size=albumsIn(theme).length;
+ $$('#albumThemes button').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.theme===theme)));
+ $('bands').hidden=albumsIn(theme).length<2;
+ for(const k of albumsIn(theme)){
    const btn=make('button'),mini=make('span','mini');
    btn.dataset.album=k;
    for(let j=0;j<3;j++){
      const strip=make('span','strip'),im=new Image();
      im.src=book.png[k*3+j];im.alt='';im.draggable=false;strip.append(im);mini.append(strip)
    }
-   btn.append(mini,make('span','',name));btn.setAttribute('aria-pressed',String(a===k));
+   const caption=make('span','albumLabel');
+   caption.append(make('small','',book.themes[k]),make('span','',book.albums[k]));
+   btn.append(mini,caption);btn.setAttribute('aria-pressed',String(a===k));
    btn.onclick=()=>{
      const keep=$('keep').checked;
      $('albumDialog').close();
      mutate(()=>{
-       visible().forEach((t,j)=>{if(!keep||!t.pin){t.scene=k*9+j;t.pin=false}})
-     },'sheet')
+       state.theme=theme;
+       assignPanorama(visible(),k,keep)
+     },'sheet');
+     if(keep&&visible().every(t=>t.pin))toast('Tous les dessins de cette page sont épinglés.')
    };
    b.append(btn)
- });
+ }
+ b.scrollTop=0
+}
+themeButtons($('albumThemes'),paintAlbums);
+function openAlbums(theme=state.theme){
+ const pinned=visible().some(t=>t.pin);
+ $('keepBox').hidden=!pinned;$('keep').checked=pinned;
+ $('albumHint').textContent='Les dessins se raccordent par rangée.'+
+   (pages()>1?' Seule la page '+(state.page+1)+' changera.':'')+
+   (visible().length===1?' Ta page reprend la première illustration.':visible().length<9?' Ta page reprend les '+visible().length+' premières illustrations.':'');
+ paintAlbums(theme);
  show('albumDialog')
 }
-$('albums').onclick=openAlbums;
+$('albums').onclick=()=>openAlbums();
 $('bands').onclick=()=>{
- const keep=$('keep').checked,shown=visible(),chosen=new Set();
- const update=shown.filter(t=>!keep||!t.pin);
+ const keep=$('keep').checked,shown=visible();
  $('albumDialog').close();
- if(!update.length){toast('Toutes les illustrations de cette page sont épinglées.');return}
+ if(shown.every(t=>keep&&t.pin)){toast('Toutes les illustrations de cette page sont épinglées.');return}
  mutate(()=>{
-   for(let row=0;row<3;row++){
-     const strip=shown.slice(3*row,3*row+3);
-     if(!strip.length)break;
-     const options=book.albums.map((_,k)=>{
-       const start=k*9+row*3;
-       let score=chosen.has(k)?0:5;
-       strip.forEach((card,j)=>{
-         const s=start+j;
-         if(keep&&card.pin){if(card.scene===s)score+=100}
-         else{
-           if(s!==card.scene)score+=2;
-           if(personOf(card).cat&&catSet.has(s))score+=20
-         }
-       });
-       return {k,score,start}
-     });
-     const best=Math.max(...options.map(x=>x.score));
-     const groups=options.filter(x=>x.score===best);
-     const pick=groups[Math.floor(Math.random()*groups.length)];
-     chosen.add(pick.k);
-     strip.forEach((card,j)=>{
-       if(!(keep&&card.pin)){card.scene=pick.start+j;card.pin=false}
-     })
-   }
+   state.theme=modalTheme;
+   assignRows(shown,modalTheme,keep,card=>personOf(card).cat)
  },'sheet')
 };
 let selected=0,filter=-1,targetIndex=0;
-const filterNames=['Tout','Chats','Animaux','Voyage','Village','Noël'];
+const filterNames=['Tout',...book.labels];
+let galleryPool=allScenes;
 const aliases=['avion','telescope','oeufs telepherique ski','ski','chalets alpes','locomotive chemin fer','chat laine','auto sapin','chat boite cadeaux',
  'ballon','rennes pere noel','zeppelin','bonhomme neige','glace','traineau paquets','goupil','ours blancs ourson','lapin',
  'mer','bateau mer','bateaux maisons','mer','bateau port','oiseau mer','pingouins mer','licorne mer','mer glace',
  'manege','manege chevaux','marche noel biscuits','poste courrier','bicyclette facteur cadeaux','train tram','arbre de noel','chien','chouette oiseau',
  'maison','globe neige','chaton','biscuit maison','tasse cacao','gateau','soldat','jouet','nounours doudou jouet',
- 'oiseau','cerf','noisettes','chaton','chaton lumiere','chats','foret','animal','nuit'];
+ 'oiseau','cerf','noisettes','chaton','chaton lumiere','chats','foret','animal','nuit',
+ 'panneau welcome foret','great northern lodge chutes snoqualmie','chouette oiseau','cafe restaurant double rr','cooper tasse','gateau pie cherry',
+ 'bois moulin','voiture phare auto','feu rouge signalisation','lampe rideaux','loge noire salon rideau chevrons','venus statue',
+ 'cooper magnetophone','collier medaillon laura','dame buche bois','feu owl cave','foret portail rideaux','bang bang neon',
+ 'salle deco','noir chapeau pluie','auto voiture','projection film','tournage cinema','popcorn ticket',
+ 'melies fusee','empire state avion singe','et extraterrestre spielberg lune bicyclette',
+ 'western diligence cheval','western cowboy cheval','western cactus moulin','western bar','western musique','western chapeau badge etoile',
+ 'western locomotive','western flammes','western loup lune',
+ 'sf espace science fiction vaisseau','sf espace 2001 station kubrick','sf espace astronaute cosmonaute',
+ 'sf espace extraterrestre ovni alien','sf espace automate','sf espace mars planete','sf espace astronaute chaton',
+ 'sf espace interstellar galaxie','sf espace 2001 kubrick',
+ 'tricot laine','lettres laine','jeu quiz','laine noel spn','noel cd paquet','noel bnnt tricot',
+ 'chaton laine','jeton or laine','chaton roux laine'];
 const comparable=s=>s.toLocaleLowerCase('fr-FR').normalize('NFD').replace(/\p{M}/gu,'').replace(/œ/g,'oe').replace(/[^a-z0-9]/g,' ').replace(/ +/g,' ').trim();
 const albumOf=id=>book.albums[Math.floor(id/onePage)];
-const searchTerms=book.images.map((s,i)=>comparable(s+' '+albumOf(i)+' '+aliases[i]+' '+filterNames.slice(1).filter((a,k)=>book.groups[k].includes(i)).join(' ')));
+const searchTerms=book.images.map((s,i)=>comparable(s+' '+albumOf(i)+' '+(aliases[i]||'')+' '+filterNames.slice(1).filter((a,k)=>book.groups[k].includes(i)).join(' ')));
 function showSelection(id){
  selected=id;
  const t=state.cards[targetIndex],name=personOf(t).name;
  showArt($('big'),id,name,state.greeting);
  $('drawingName').textContent=book.images[id];
  $('drawingAlbum').textContent=albumOf(id);
- $('drawAgain').title=personOf(t).cat?'Essayer un autre chat au hasard':'Essayer un autre dessin au hasard';
+ $('drawAgain').disabled=!galleryPool.some(i=>i!==id);
+ $('drawAgain').title='Tirer un autre dessin parmi les résultats';
  $('drawAgain').setAttribute('aria-label',$('drawAgain').title);
  $$('#results .tile').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.id===id)));
 }
 function paintGallery(){
  const words=comparable($('find').value).split(' ');
  const list=(filter<0?allScenes:book.groups[filter]).filter(i=>words.every(w=>searchTerms[i].includes(w)));
+ galleryPool=list;$('drawAgain').disabled=!list.some(i=>i!==selected);
  const root=$('results');root.replaceChildren();
  $$('#filters .filter').forEach((b,i)=>b.setAttribute('aria-pressed',String(filter===i-1)));
  for(const i of list){
@@ -551,7 +570,7 @@ function openGallery(i){
  });
  $('target').append(options);
  $('backCard').disabled=$('forwardCard').disabled=state.cards.length===1;
- $('find').value='';filter=-1;
+ $('find').value='';filter=book.labels.indexOf(state.theme);
  targetCard(i);paintGallery();show('galleryDialog');$('results').scrollTop=0
 }
 $('gallery').onclick=()=>openGallery(focusCard);
@@ -561,7 +580,7 @@ $('forwardCard').onclick=()=>targetCard(targetIndex+1);
 $('find').oninput=paintGallery;
 $('drawAgain').onclick=()=>{
  const t=state.cards[targetIndex];
- showSelection(draw(usedCounts(t),personOf(t).cat,selected))
+ if(galleryPool.length)showSelection(draw(usedCounts(t),personOf(t).cat,selected,null,galleryPool))
 };
 $('pick').onclick=()=>{
  const card=state.cards[targetIndex];
@@ -605,13 +624,23 @@ function printSheet(){
    for(const t of cards.slice(i,i+9)){
      const a=make('div','art');showArt(a,t.scene,t.name,state.greeting);board.append(a)
    }
-   sheet.append(board,cropMarks(state.guides));root.append(sheet)
+   sheet.append(paperStock(),board,cropMarks(state.guides));root.append(sheet)
  }
 }
 window.addEventListener('beforeprint',printSheet);
 window.addEventListener('afterprint',()=>$('printRoot').replaceChildren());
 state.page=currentPage();render();storeState();
-document.fonts.ready.then(()=>updateLettering());
+Promise.allSettled(['F','O'].map(face=>document.fonts.load(cssFace(face,100)))).then(()=>{
+ updateLettering();
+ if($('galleryDialog').open)showSelection(selected)
+});
+// A shared collection link opens a chooser. It cannot replace a saved design.
+function openCollectionLink(){
+ const picked=themes.find(t=>t&&routeFor(t)===location.hash.slice(1));
+ if(picked&&visible().length&&!document.querySelector('dialog[open]'))openAlbums(picked)
+}
+window.addEventListener('hashchange',openCollectionLink);
+openCollectionLink();
 
 if('serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(async registration=>{

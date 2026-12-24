@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#f7f5ec">
 <meta name="referrer" content="no-referrer">
 <title>La Grande Traversée · Étiquettes de Noël</title>
-<meta name="description" content="Crée tes étiquettes cadeaux à imprimer. Choisis parmi 54 illustrations d’hiver ou mélange les panoramas, ajoute tes prénoms et télécharge la planche A4.">
+<meta name="description" content="Crée tes étiquettes cadeaux à imprimer. Choisis parmi 108 illustrations sur les thèmes de l’hiver, de Twin Peaks, du cinéma et de Kikalmo, ajoute tes prénoms et télécharge la planche A4.">
 <link rel="canonical" href="https://egalland.github.io/etiquette/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fr_FR">
 <meta property="og:title" content="La Grande Traversée · Étiquettes de Noël">
-<meta property="og:description" content="54 illustrations pour tes étiquettes cadeaux. Personnalise les prénoms et imprime tes planches A4.">
+<meta property="og:description" content="108 illustrations pour tes étiquettes cadeaux. Personnalise les prénoms et imprime tes planches A4.">
 <meta property="og:image" content="https://egalland.github.io/etiquette/assets/apercu.jpg">
 <meta property="og:url" content="https://egalland.github.io/etiquette/">
 <link rel="icon" type="image/svg+xml" href="assets/sommet.svg">
@@ -55,7 +55,7 @@
       <input id="newName" type="text" autocapitalize="words" aria-label="Nouveau prénom" placeholder="Ajouter un prénom…" spellcheck="false" maxlength="4000" enterkeyhint="done">
       <button id="add" class="iconBtn" type="submit" title="Ajouter le prénom" aria-label="Ajouter le prénom"><i data-i="plus"></i></button>
     </form>
-    <div class="hint" id="pawHint"><i data-i="paw"></i>Patte activée · tirage parmi les chats</div>
+    <div class="hint" id="pawHint"><i data-i="paw"></i><span id="catNote">Patte activée · priorité aux chats disponibles</span></div>
     <div class="phrase">
       <label for="greeting">Texte au-dessus du prénom</label>
       <div class="wordbox"><i data-i="spark"></i><input id="greeting" type="text" value="Joyeux Noël" maxlength="38" autocomplete="off" placeholder="Sans texte"><button type="button" class="iconBtn" id="clearGreeting" title="Retirer ce texte" aria-label="Retirer le texte au-dessus des prénoms"><i data-i="x"></i></button></div>
@@ -67,9 +67,10 @@
     </div>
   </section>
   <section class="preview" aria-label="Aperçu de la planche A4">
+    <div class="themes" id="themes" role="group" aria-label="Thème de la planche et des tirages"></div>
     <div class="row tools">
       <button id="albums" class="paperBtn" title="Choisir un panorama pour cette page"><i data-i="mount"></i><span id="albumName">Les Alpes</span><i data-i="chevron"></i></button>
-      <button id="gallery" class="paperBtn" aria-label="Choisir parmi 54 illustrations" title="Choisir parmi 54 illustrations"><i data-i="grid"></i><span>Illustrations</span><b>54</b></button>
+      <button id="gallery" class="paperBtn" aria-label="Choisir parmi 108 illustrations" title="Choisir parmi 108 illustrations"><i data-i="grid"></i><span>Illustrations</span><b>108</b></button>
       <button id="random" class="accent"><i data-i="shuffle"></i><span>Mélanger</span></button>
     </div>
     <div class="well">
@@ -123,8 +124,9 @@
   </div>
 </dialog>
 <dialog id="albumDialog" aria-labelledby="albumTitle" class="albumDialog">
-  <div class="row dialogTop"><h2 id="albumTitle">Les six panoramas</h2><button class="iconBtn" data-close aria-label="Fermer"><i data-i="x"></i></button></div>
+  <div class="row dialogTop"><h2 id="albumTitle">Choisir un panorama</h2><button class="iconBtn" data-close aria-label="Fermer"><i data-i="x"></i></button></div>
   <p class="small" id="albumHint">Choisis le décor de cette page. Chaque panorama réunit neuf illustrations.</p>
+  <div class="themes" id="albumThemes" role="group" aria-label="Filtrer les panoramas"></div>
   <div id="panoramas"></div>
   <div class="row albumFoot">
     <label class="tick" id="keepBox"><input id="keep" type="checkbox" checked>Garder les illustrations épinglées</label>
@@ -144,9 +146,9 @@
  <div class="row dialogTop"><h2 id="helpTitle">Mode d’emploi</h2><button class="iconBtn" data-close aria-label="Fermer"><i data-i="x"></i></button></div>
  <div class="helpCopy">
   <p><i data-i="edit"></i><span><b>Pour les prénoms</b>Modifie le texte directement dans la liste. Ajuste la quantité avec − et + ou saisis le nombre. « Liste » permet d’ajouter plusieurs personnes ou de repartir de zéro.</span></p>
-  <p><i data-i="mount"></i><span><b>Pour un paysage continu</b>Choisis un panorama au-dessus de la feuille. Tu peux aussi mélanger les rangées pour assembler trois paysages. Les panoramas suivent l’ordre des dessins. Seule la page affichée change.</span></p>
+  <p><i data-i="mount"></i><span><b>Pour un paysage continu</b>Choisis un thème pour placer son premier panorama sur la page en gardant les épingles. Clique ensuite sur le nom du panorama pour en choisir un autre ou mélanger les rangées.</span></p>
   <p><i data-i="pin"></i><span><b>Pour choisir un dessin</b>Clique sur l’étiquette, sélectionne l’image puis épingle-la. Pour la libérer, clique sur son épingle. Les boutons sur la planche ne seront pas imprimés.</span></p>
-  <p><i data-i="shuffle"></i><span><b>Pour laisser faire le hasard</b>« Mélanger » renouvelle les dessins libres de toutes les pages. Le dé change une seule illustration. Pour ces deux tirages, la patte limite le choix aux six dessins de chats.</span></p>
+  <p><i data-i="shuffle"></i><span><b>Pour laisser faire le hasard</b>« Mélanger » renouvelle les dessins libres de toutes les pages dans le thème actif. « Tous » rouvre le tirage aux 108 dessins sans modifier la feuille. La patte privilégie les chats disponibles. Dans la galerie, le dé choisit parmi les résultats affichés.</span></p>
   <p><i data-i="list"></i><span><b>Pour tes données</b>Les prénoms et le PDF restent sur cet appareil. Sur un ordinateur partagé, utilise « Réinitialiser » puis recharge la page pour effacer tes modifications et l’historique d’annulation.</span></p>
   <p><i data-i="printer"></i><span><b>Pour imprimer</b>Télécharge le PDF et imprime-le à taille réelle, sur papier A4 en mode paysage. Les repères en marge servent à la découpe. Pour les ciseaux, tu peux ajouter des pointillés.</span></p>
  </div>
@@ -160,6 +162,7 @@
 <noscript>Active JavaScript pour composer les étiquettes.</noscript>
 <script src="assets/catalogue.js"></script>
 <script src="assets/vendor/pdf-lib.min.js"></script>
+<script src="collections.js"></script>
 <script src="impression.js"></script>
 <script src="atelier.js"></script>
 </body>
