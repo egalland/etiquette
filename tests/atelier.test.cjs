@@ -12,8 +12,8 @@ const sandbox = vm.createContext({
   setTimeout, clearTimeout,
   document: { createElement: () => ({ getContext: () => ({}) }) },
   fetch: async name => {
-    assert.equal(name, 'assets/illustrations.pdf');
-    return { ok: true, arrayBuffer: async () => toBuffer(data(name)) };
+    assert.match(name, /^assets\/illustrations\.pdf\?v=\d+$/);
+    return { ok: true, arrayBuffer: async () => toBuffer(data(name.split('?')[0])) };
   }
 });
 const toBuffer = vm.runInContext('bytes => Uint8Array.from(bytes).buffer', sandbox);
@@ -100,17 +100,55 @@ test('Un tirage non contigu avec pointillés et sans formule occupe les seules p
   assert.equal(pdf.getPageCount(), 2);
 });
 
-test('Le mode hors ligne reste limité aux fichiers de l’atelier', () => {
-  const scope = 'https://egalland.github.io/etiquette/';
-  const sw = vm.createContext({ URL, self: { registration: { scope }, addEventListener() {} } });
+const scope = 'https://egalland.github.io/etiquette/';
+function worker() {
+  const listeners = {};
+  const sw = vm.createContext({
+    URL, Request,
+    self: { registration: { scope }, addEventListener(k,f) { listeners[k]=f; }, skipWaiting() {}, clients: { claim() {} } },
+    caches: {
+      match: async (url, opts) => ({ url, release: opts.cacheName }),
+      open: async () => ({ addAll: async items => { sw.precached = items.map(r=>r.url); } }),
+    }
+  });
   vm.runInContext(script('sw.js'), sw);
-  const urls = vm.runInContext('urls', sw);
+  return { listeners, sw, ...vm.runInContext('({urls, revision, release, entry})', sw) };
+}
+
+test('Les scripts, les styles et le PDF changent d’adresse ensemble à chaque édition', async () => {
+  const {urls, revision, listeners, sw} = worker();
+  let installation;
+  listeners.install({ waitUntil(task) { installation = task; } });
+  await installation;
+  assert.deepEqual([...sw.precached], [...urls]);
   for (const url of urls) {
     assert.ok(url.startsWith(scope));
-    assert.ok(data(url.slice(scope.length)).length > 0);
+    assert.ok(data(url.slice(scope.length).split('?')[0]).length > 0);
   }
-  const paths = [...script('index.html').matchAll(/(?:src|href)="((?:assets\/|atelier\.|impression\.)[^"]+)"/g)];
-  for (const file of [...book.png, ...paths.map(match => match[1])]) {
-    assert.ok(urls.includes(scope + file), file);
+  const paths = [...script('index.html').matchAll(/(?:src|href)="([^":#]+)"/g)].map(m=>m[1]);
+  const pdf = script('impression.js').match(/fetch\('([^']+)'\)/)[1];
+  for (const file of [...book.png, ...paths, pdf]) assert.ok(urls.includes(scope + file), file);
+  for (const file of ['atelier.js','atelier.css','collections.js','impression.js','assets/catalogue.js','assets/illustrations.pdf']) {
+    assert.ok([...paths,pdf].includes(file+'?v='+revision), file);
+    assert.ok(!urls.includes(scope+file), 'L’ancienne adresse ne doit pas intercepter '+file);
   }
+});
+
+test('Les liens de thème s’ouvrent hors ligne sans intercepter les autres pages', async () => {
+  const {listeners, release, entry} = worker();
+  const cached = async (url, mode='navigate') => {
+    let result;
+    listeners.fetch({
+      request: { url, mode, method:'GET', headers:new Headers() },
+      respondWith(task) { result=task; }
+    });
+    return result;
+  };
+  for (const end of ['', '#twin-peaks','?source=test#cinema','index.html#kikalmo']) {
+    assert.deepEqual(await cached(scope+end), {url:entry, release});
+  }
+  assert.equal(await cached(scope+'atelier.js','no-cors'), undefined);
+  assert.equal(await cached(scope+'autre.html'), undefined);
+  assert.equal(await cached('https://egalland.github.io/'), undefined);
+  assert.equal(await cached('https://example.org/etiquette/'), undefined);
 });

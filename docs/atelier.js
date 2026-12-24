@@ -643,8 +643,17 @@ window.addEventListener('hashchange',openCollectionLink);
 openCollectionLink();
 
 if('serviceWorker' in navigator){
- navigator.serviceWorker.register('./sw.js',{scope:'./'}).then(async registration=>{
+ // Une ancienne installation peut encore être active pendant le téléchargement.
+ async function checkEdition(){
+   try{
+     const style=document.querySelector('link[rel="stylesheet"]');
+     offlineReady=Boolean(style && await caches.match(style.href));
+     updateStorageNote()
+   }catch{ /* Le stockage hors ligne peut être bloqué par le navigateur. */ }
+ }
+ navigator.serviceWorker.addEventListener('controllerchange',checkEdition);
+ navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(async registration=>{
    const active=await navigator.serviceWorker.ready;
-   if(active.scope===registration.scope){offlineReady=true;updateStorageNote()}
+   if(active.scope===registration.scope)await checkEdition()
  }).catch(()=>{ /* La composition en ligne reste disponible sans cache local. */ })
 }

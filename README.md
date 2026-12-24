@@ -40,7 +40,9 @@ Le dossier [docs](docs/) contient le site statique. GitHub Pages le sert depuis 
 python -m http.server 8080 --bind 127.0.0.1 --directory docs
 ```
 
-Ouvre ensuite [l’atelier en local](http://127.0.0.1:8080/). Le chargement de la matrice PDF nécessite HTTP. Après une modification du site, incrémente le numéro de version du cache dans [sw.js](docs/sw.js) puis recharge la page une fois la nouvelle version téléchargée.
+Ouvre ensuite [l’atelier en local](http://127.0.0.1:8080/). Le chargement de la matrice PDF nécessite HTTP.
+
+À chaque publication, incrémente `revision` dans [sw.js](docs/sw.js) et reporte la même valeur dans les paramètres `?v=` de [index.html](docs/index.html) et [impression.js](docs/impression.js). Les anciennes versions du cache laissent ainsi passer les nouveaux fichiers. Les tests vérifient que le navigateur charge les scripts, le style et le PDF de la même édition.
 
 - [atelier.js](docs/atelier.js) gère les prénoms, les épingles et l’historique.
 - [collections.js](docs/collections.js) sélectionne les thèmes et compose les tirages par dessin ou par rangée.

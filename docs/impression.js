@@ -188,7 +188,7 @@ async function pdfText(doc,page,layout,x,y,cache){
 let archive;
 async function matrices(){
   if(!archive){
-    const res=await fetch('assets/illustrations.pdf');
+    const res=await fetch('assets/illustrations.pdf?v=6');
     if(!res.ok)throw new Error('Impossible de charger les illustrations pour le PDF.');
     archive=await res.arrayBuffer()
   }
